@@ -1,0 +1,12 @@
+{
+  "PrinterId": {"S": "Printer1"},
+  "EventCount": {"N": "0"},
+  "OutOfBoundsCount": {"N": "0"},
+  "Thresholds": {
+    "M": {
+      "Lower": {"N": "20"},
+      "Upper": {"N": "80"}
+    }
+  },
+  "Window": {"N": "10"}
+}

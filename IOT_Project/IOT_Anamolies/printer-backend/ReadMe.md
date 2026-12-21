@@ -140,7 +140,7 @@ python3 emit_json_data.py anom/detect printer_iot_data.json
     --attribute-definitions AttributeName=PrinterId,AttributeType=S \
     --key-schema AttributeName=PrinterId,KeyType=HASH \
     --provisioned-throughput ReadCapacityUnits=5,WriteCapacityUnits=5 \
-    --region eu-north-1
+    --region us-east-1
 
 Explanation:
 
@@ -163,7 +163,7 @@ aws dynamodb put-item \
     }},
     "Window": {"N": "10"}
   }' \
-  --region eu-north-1
+  --region us-east-1
 
 Explanation:
 --table-name PrinterProfiles: Specifies the table to add the item to.
