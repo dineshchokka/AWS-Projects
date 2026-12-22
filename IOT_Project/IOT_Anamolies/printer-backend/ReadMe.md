@@ -227,7 +227,7 @@ aws iot describe-endpoint `
   --region us-east-1
   
   
-  The above gives the IOT Endpiont for your account.
+  The above gives the IOT Endpoi nt for your account.
   We cna use that directly to publish a message to a topic on that endpoint.
 
 aws iot-data publish `
@@ -236,3 +236,419 @@ aws iot-data publish `
   --cli-binary-format raw-in-base64-out `
   --payload '{\"PrinterId\":\"Printer1\",\"data\":{\"type\":\"temperature\",\"value\":95}}' `
   --region us-east-1
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  Deliverables
+
+1. Code for the Lambda function and any supporting scripts.
+
+2. Screenshots of:
+
+     - IoT topic configuration.
+
+     - DynamoDB table with device profiles.
+
+     - Anomaly detection in action.
+
+     - Notifications received by the operations team.
+
+3. A report summarizing the number of anomalies detected and the operational impact.
+
+© Pravin Mishra, The CloudAdvisory, or its affiliates. All rights reserved. This work may not be reproduced or redistributed, in whole or in part, without prior written permission from Pravin Mishra. Commercial copying, lending, or selling is prohibited. All trademarks are the property of their respective owners.
+
+ICON KEY
+Throughout this solution, we use various icons to highlight different types of instructions and notes. Here’s what each icon signifies:
+
+? Note: Offers helpful hints, tips, or critical guidance.
+
+? Warning: Indicates crucial points to avoid errors or issues.
+
+? Tip: Encourages reflection or highlights best practices.
+
+✅ Expected Output: Provides examples of the expected result.
+
+? Command: Denotes a specific command you need to execute.
+
+POSSIBLE COMMON ERRORS
+IAM Role Misconfigurations: Ensure your Lambda function has appropriate permissions to access DynamoDB and IoT Core.
+
+Incorrect IoT Topic Configuration: Verify that the IoT topic matches your rule's configuration to avoid message routing issues.
+
+JSON Formatting Errors: Ensure your telemetry data and device profiles adhere to the correct JSON structure to avoid parsing errors.
+
+PROPOSED SOLUTION
+The goal of this solution is to process real-time telemetry data from printers, detect anomalies based on predefined thresholds, and notify the operations team. Here's how to implement this solution step-by-step.
+
+Note: Solution Github Repository
+
+Task 1: Create a Printer Profile Database
+Step 1: Set Up DynamoDB Table
+? Command: Create a DynamoDB table named PrinterProfiles with PrinterId as the primary key.
+
+aws dynamodb create-table \
+  --table-name PrinterProfiles \
+  --attribute-definitions AttributeName=PrinterId,AttributeType=S \
+  --key-schema AttributeName=PrinterId,KeyType=HASH \
+  --provisioned-throughput ReadCapacityUnits=5,WriteCapacityUnits=5 \
+  --region eu-north-1
+? Note: The PrinterProfiles table will store thresholds, event counts, and anomaly data for each printer.
+
+Step 2: Insert Sample Profiles
+? Command: Populate the table with printer-specific thresholds and metadata.
+
+aws dynamodb put-item \
+  --table-name PrinterProfiles \
+  --item '{
+    "PrinterId": {"S": "Printer1"},
+    "EventCount": {"N": "0"},
+    "OutOfBoundsCount": {"N": "0"},
+    "Thresholds": {"M": {
+      "Lower": {"N": "20"},
+      "Upper": {"N": "80"}
+    }},
+    "Window": {"N": "10"}
+  }' \
+  --region eu-north-1
+✅ Expected Output: The table now contains profiles like:
+
+{
+  "PrinterId": "Printer1",
+  "EventCount": 0,
+  "OutOfBoundsCount": 0,
+  "Thresholds": {
+    "Lower": 20,
+    "Upper": 80
+  },
+  "Window": 10
+}
+
+
+Task 2: Build an Anomaly Detection System
+Step 1: Set Up IAM Role and Policy
+? Command: Create an IAM role for the Lambda function.
+
+aws iam create-role \
+  --role-name iot_lambda_role \
+  --assume-role-policy-document file://iot_lambda_role.json
+
+
+? iot_lambda_role.json:
+
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "",
+      "Effect": "Allow",
+      "Principal": {
+        "Service": [
+          "lambda.amazonaws.com",
+          "iot.amazonaws.com"
+        ]
+      },
+      "Action": "sts:AssumeRole"
+    }
+  ]
+}
+
+
+? Command: Attach a policy for DynamoDB and IoT Core access.
+
+aws iam create-policy \
+  --policy-name anom_det_policy \
+  --policy-document file://anom_det_policy.json
+
+aws iam attach-role-policy \
+  --role-name iot_lambda_role \
+  --policy-arn arn:aws:iam::<account-id>:policy/anom_det_policy
+
+
+? anom_det_policy.json:
+
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "StmtDynamoDBAccess",
+      "Action": [
+        "dynamodb:GetItem",
+        "dynamodb:PutItem",
+        "dynamodb:Scan",
+        "dynamodb:UpdateItem"
+      ],
+      "Effect": "Allow",
+      "Resource": "*"
+    },
+    {
+      "Sid": "StmtIoTAccess",
+      "Action": [
+        "iot:Connect",
+        "iot:Publish",
+        "iot:Receive",
+        "iot:Subscribe"
+      ],
+      "Effect": "Allow",
+      "Resource": "*"
+    },
+    {
+      "Sid": "StmtLogsAccess",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogGroup",
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+      ],
+      "Resource": "arn:aws:logs:*:*:*"
+    }
+  ]
+}
+
+
+Step 2: Create Lambda Function
+? Command: Create the Lambda function.
+
+aws lambda create-function \
+  --function-name anomaly_detector \
+  --runtime python3.9 \
+  --role arn:aws:iam::<account-id>:role/iot_lambda_role \
+  --handler lambda_function.lambda_handler \
+  --timeout 15 \
+  --memory-size 512 \
+  --zip-file fileb://lambda_function.zip
+? lambda_function.py: Refer to the detailed code provided earlier.
+
+
+
+Step 3: Configure IoT Rule
+? Command: Create an IoT topic rule to invoke the Lambda function.
+
+aws iot create-topic-rule \
+  --rule-name anomaly_detection_lambda \
+  --topic-rule-payload file://anomaly_rule.json
+? anomaly_rule.json:
+
+{
+    "sql": "SELECT * FROM 'anom/detect'",
+    "ruleDisabled": false,
+    "actions": [
+        {
+            "lambda": {
+                "functionArn": "arn:aws:lambda:eu-north-1:533267262133:function:anomaly_detector"
+            }
+        }
+    ]
+}
+? Warning: Ensure the IoT topic matches your Lambda function's processing logic.
+
+
+
+Task 3: Notify the Operations Team
+Step 1: Set Up SNS
+? Command: Create an SNS topic for anomaly alerts.
+
+aws sns create-topic --name EpicReadsPrinterAlerts
+
+aws sns subscribe \
+  --topic-arn <topic-arn> \
+  --protocol email \
+  --notification-endpoint <email-address>
+
+
+? Note: Replace <topic-arn> and <email-address> with the actual values.
+
+Step 2: Integrate SNS with Lambda
+Modify the Lambda function to publish alerts to the SNS topic when anomalies are detected.
+
+sns = boto3.client('sns')
+
+sns.publish(
+    TopicArn="arn:aws:sns:eu-north-1:<account-id>:EpicReadsPrinterAlerts",
+    Message=f"Anomaly detected for Printer {device_id}!",
+    Subject="EpicReads Printer Alert"
+)
+
+
+Task 4: Generate a Summary Report
+Step 1: Query DynamoDB
+? Command: Scan the PrinterProfiles table and generate a summary.
+
+aws dynamodb scan --table-name PrinterProfiles --region eu-north-1
+
+Step 2: Testing the Program
+A script (emit_json_data.py) is used to send simulated data to the AWS IoT topic (anom/detect).
+
+# Import required modules
+import time  # Provides time-related functions like sleep to introduce delays
+import json  # Enables working with JSON data
+import argparse  # Allows handling command-line arguments
+import boto3  # AWS SDK for Python to interact with AWS services
+
+# Function to emit JSON data to an AWS IoT topic
+def emit_json_to_iot(topic, json_file):
+    '''
+    This function reads a JSON file and sends each entry (observation) 
+    as a message to a specified AWS IoT topic with a 0.1-second pause between messages.
+
+    Args:
+    - topic (str): The AWS IoT topic where messages will be published.
+    - json_file (str): Path to the JSON file containing the data to be sent.
+
+    Example usage from the command line:
+    $ python emit_json_data.py anom/detect SF36.json
+    '''
+    
+    # Create an AWS IoT client to interact with the AWS IoT service
+    client = boto3.client("iot-data")
+
+    # Open the JSON file and load its content
+    with open(json_file) as f:
+        data = json.load(f)  # Load the JSON file into a Python object (a list of observations)
+
+    # Loop through each observation (data entry) in the JSON file
+    for observation in data:
+        # Publish each observation to the given IoT topic
+        # - topic: The target IoT topic
+        # - qos=1: Quality of Service, ensuring that the message is delivered at least once
+        # - payload: The payload is the observation converted back into a JSON string (json.dumps)
+        response = client.publish(topic=topic, qos=1, payload=json.dumps(observation))
+
+        # Add a small delay (0.30 seconds) between each message to avoid overloading the IoT system
+        time.sleep(0.30)
+
+        # Print each emitted observation for tracking purposes
+        print('Emitted observation: ' + str(observation))
+
+# Main block to handle command-line arguments and run the script
+if __name__ == '__main__':
+    # Creates an argument parser for parsing command-line arguments.
+    parser = argparse.ArgumentParser()
+
+    # Defines two required command-line arguments
+    # - topic: The AWS IoT topic to publish messages to
+    # - json_file: The path to the JSON file containing the data to emit
+    parser.add_argument("topic", help="The IoT topic to publish to (e.g., anom/detect)")
+    parser.add_argument("json_file", help="The JSON file containing data to send to AWS IoT")
+
+    # Parses the command-line arguments and stores them in the args object.
+    args = parser.parse_args()
+
+    # Call the emit_json_to_iot function, passing the topic and JSON file from the command-line arguments
+    emit_json_to_iot(args.topic, args.json_file)
+Sample Data:
+
+[
+    {
+        "PrinterId": "Printer1",
+        "data": {
+            "type": "temperature",
+            "value": 95
+        }
+    },
+    {
+        "PrinterId": "Printer1",
+        "data": {
+            "type": "temperature",
+            "value": 87
+        }
+    },
+    {
+        "PrinterId": "Printer1",
+        "data": {
+            "type": "temperature",
+            "value": 92
+        }
+    },
+    {
+        "PrinterId": "Printer1",
+        "data": {
+            "type": "temperature",
+            "value": 91
+        }
+    },
+    {
+        "PrinterId": "Printer2",
+        "data": {
+            "type": "temperature",
+            "value": 25
+        }
+    },
+    {
+        "PrinterId": "Printer2",
+        "data": {
+            "type": "temperature",
+            "value": 28
+        }
+    },
+    {
+        "PrinterId": "Printer2",
+        "data": {
+            "type": "temperature",
+            "value": 27
+        }
+    }
+]
+Data that exceeds the thresholds triggers events, which are reflected in DynamoDB's EventCount.
+
+
+Step 3: Visualize Data
+This is the next assignment, where you will develop the Printer Dashboard Visualizer a web application that displays data from Printer IoT devices, including event counts, thresholds, and other metrics. The application uses a React front-end and visualizes the data using charts powered by Chart.js. The Printer data is fetched from an AWS backend, with the ability to monitor device-specific events and metrics.
+
+Conclusion
+By completing this project, you have:
+
+Designed a robust real-time anomaly detection system for IoT-enabled printers.
+
+Gained experience with AWS services like IoT Core, Lambda, DynamoDB, and SNS.
+
+Enhanced skills in building scalable and secure IoT architectures.
+
+This project positions EpicReads for operational excellence, ensuring proactive maintenance and minimal disruptions to publishing workflows.
+
+Your submission
+DC
+Dinesh Chokka
+Deliverables
+
+1. Code for the Lambda function and any supporting scripts.
+
+2. Screenshots of:
+
+     - IoT topic configuration.
+
+     - DynamoDB table with device profiles.
+
+     - Anomaly detection in action.
+
+     - Notifications received by the operations team.
+
+3. A report summarizing the number of anomalies detected and the operational impact.
