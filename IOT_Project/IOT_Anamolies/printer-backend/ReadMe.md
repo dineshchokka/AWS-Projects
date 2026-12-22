@@ -478,10 +478,10 @@ Step 1: Set Up SNS
 
 aws sns create-topic --name EpicReadsPrinterAlerts
 
-aws sns subscribe \
-  --topic-arn <topic-arn> \
-  --protocol email \
-  --notification-endpoint <email-address>
+aws sns subscribe 
+  --topic-arn arn:aws:sns:us-east-1:433613768612:EpicReadsPrinterAlerts 
+  --protocol email 
+  --notification-endpoint "dineshaws09061993@gmail.com"
 
 
 ? Note: Replace <topic-arn> and <email-address> with the actual values.
@@ -492,7 +492,7 @@ Modify the Lambda function to publish alerts to the SNS topic when anomalies are
 sns = boto3.client('sns')
 
 sns.publish(
-    TopicArn="arn:aws:sns:eu-north-1:<account-id>:EpicReadsPrinterAlerts",
+    TopicArn="arn:aws:sns:us-east-1:433613768612:EpicReadsPrinterAlerts",
     Message=f"Anomaly detected for Printer {device_id}!",
     Subject="EpicReads Printer Alert"
 )
