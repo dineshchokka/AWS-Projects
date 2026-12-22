@@ -151,8 +151,8 @@ Explanation:
 --region eu-north-1: Specifies the AWS region (Stockholm).
 This command creates a table PrinterProfiles with a partition key PrinterId in the Stockholm region with provisioned throughput settings.
 
-aws dynamodb put-item \
-  --table-name PrinterProfiles \
+aws dynamodb put-item 
+  --table-name PrinterProfiles 
   --item '{
     "PrinterId": {"S": "Printer1"},
     "EventCount": {"N": "0"},
@@ -162,7 +162,7 @@ aws dynamodb put-item \
       "Upper": {"N": "80"}
     }},
     "Window": {"N": "10"}
-  }' \
+  }' 
   --region us-east-1
 
 Explanation:
@@ -174,8 +174,8 @@ M denotes a map (or dictionary), which is used for nested objects.
 This command will insert the item with the PrinterId of Printer1 and the associated fields into your PrinterProfiles table.
 
 
-aws dynamodb put-item \
-  --table-name PrinterProfiles \
+aws dynamodb put-item 
+  --table-name PrinterProfiles 
   --item '{
     "PrinterId": {"S": "Printer2"},
     "EventCount": {"N": "0"},
@@ -185,24 +185,24 @@ aws dynamodb put-item \
       "Upper": {"N": "90"}
     }},
     "Window": {"N": "6"}
-  }' \
-  --region eu-north-1
+  }' 
+  --region us-east-1
 
 
 aws iam create-role --role-name iot_lambda_role --assume-role-policy-document file://iot_lambda_role.json
 aws iam create-policy --policy-name anom_det_policy --policy-document file://anom_det_policy.json
-aws iam attach-role-policy --role-name iot_lambda_role --policy-arn arn:aws:iam::533267262133:policy/anom_det_policy
+aws iam attach-role-policy --role-name iot_lambda_role --policy-arn arn:aws:iam::433613768612:policy/anom_det_policy
 
 
 
-  aws lambda create-function \
-    --function-name anomaly_detector \
-    --runtime python3.8 \
-    --role arn:aws:iam::533267262133:role/iot_lambda_role \
-    --handler lambda_function.lambda_handler \
-    --timeout 15 \
-    --memory-size 512 \
-    --region eu-north-1 \
+  aws lambda create-function 
+    --function-name anomaly_detector 
+    --runtime python3.8 
+    --role arn:aws:iam::433613768612:role/iot_lambda_role 
+    --handler lambda_function.lambda_handler 
+    --timeout 15 
+    --memory-size 512 
+    --region us-east-1 
     --zip-file fileb://lambda_function.zip
 
 
