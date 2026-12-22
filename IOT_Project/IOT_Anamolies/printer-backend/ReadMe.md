@@ -206,16 +206,33 @@ aws iam attach-role-policy --role-name iot_lambda_role --policy-arn arn:aws:iam:
     --zip-file fileb://lambda_function.zip
 
 
-aws iot create-topic-rule \
-  --rule-name anomaly_detection_lambda \
+aws iot create-topic-rule 
+  --rule-name anomaly_detection_lambda 
   --topic-rule-payload file://anomaly_rule.json
 
-aws lambda add-permission \
-  --function-name "anomaly_detector" \
-  --region "eu-north-1" \
-  --principal iot.amazonaws.com \
-  --source-arn arn:aws:iot:eu-north-1:533267262133:rule/anomaly_detection_lambda \
-  --source-account "533267262133" \
-  --statement-id "AllowIoTInvoke" \
-  --action "lambda:InvokeFunction"
+aws lambda add-permission `
+  --function-name "anomaly_detector" `
+  --region "us-east-1" `
+  --principal iot.amazonaws.com `
+  --source-arn arn:aws:iot:us-east-1:433613768612:rule/anomaly_detection_lambda `
+  --source-account "433613768612" `
+  --statement-id "AllowIoTInvoke" `
+  --action "lambda:InvokeFunction" 
 
+
+
+
+aws iot describe-endpoint `
+  --endpoint-type iot:Data-ATS `
+  --region us-east-1
+  
+  
+  The above gives the IOT Endpiont for your account.
+  We cna use that directly to publish a message to a topic on that endpoint.
+
+aws iot-data publish `
+  --endpoint-url https://a1o4gkuubx3ni9-ats.iot.us-east-1.amazonaws.com `
+  --topic "anom/detect" `
+  --cli-binary-format raw-in-base64-out `
+  --payload '{\"PrinterId\":\"Printer1\",\"data\":{\"type\":\"temperature\",\"value\":95}}' `
+  --region us-east-1

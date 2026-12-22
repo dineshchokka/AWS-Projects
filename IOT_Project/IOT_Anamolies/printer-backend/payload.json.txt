@@ -1,0 +1,7 @@
+{
+  "PrinterId": "Printer1",
+  "data": {
+    "type": "temperature",
+    "value": 95
+  }
+}
