@@ -24,6 +24,12 @@
       "Resource": "*"
     },
     {
+      "Sid": "StmtSnsPublish",
+      "Effect": "Allow",
+      "Action": "sns:Publish",
+      "Resource": "arn:aws:sns:us-east-1:433613768612:EpicReadsPrinterAlerts"
+    },
+    {
       "Sid": "StmtLogsAccess",
       "Effect": "Allow",
       "Action": [

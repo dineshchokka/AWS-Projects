@@ -19,7 +19,8 @@ def emit_json_to_iot(topic, json_file):
     '''
     
     # Create an AWS IoT client to interact with the AWS IoT service
-    client = boto3.client("iot-data")
+    client = boto3.client("iot-data",region_name="us-east-1",endpoint_url="https://a1o4gkuubx3ni9-ats.iot.us-east-1.amazonaws.com"
+)
 
     # Open the JSON file and load its content
     with open(json_file) as f:

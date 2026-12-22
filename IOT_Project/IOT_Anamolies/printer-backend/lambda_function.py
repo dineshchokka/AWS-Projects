@@ -1,4 +1,5 @@
 import boto3
+
 import json
 from decimal import Decimal
 
@@ -6,6 +7,8 @@ from decimal import Decimal
 dynamodb = boto3.resource("dynamodb")
 # Creates an IoT Data client to interact with AWS IoT Core
 client = boto3.client("iot-data")
+sns = boto3.client("sns", region_name="us-east-1")
+TOPIC_ARN = "arn:aws:sns:us-east-1:433613768612:EpicReadsPrinterAlerts"
 # Accesses the DynamoDB table where device-specific data (such as thresholds and event counts) is stored.
 table = dynamodb.Table('PrinterProfiles')
 
@@ -68,7 +71,14 @@ def iot_republish(device_id, new_record):
     # Convert Decimal fields to float/int before publishing
     event_count = int(new_record["EventCount"])
     payload = json.dumps({"PrinterId": device_id, "events": event_count})
-    response = client.publish(topic="anom/pred", qos=1, payload=payload)
+    client.publish(topic="anom/pred", qos=1, payload=payload)
+
+    sns_response = sns.publish(
+        TopicArn=TOPIC_ARN,
+        Message=f"Anomaly detected for Printer {device_id}! Event count is {event_count}.",
+        Subject="EpicReads Printer Alert",
+    )
+    print(f"SNS publish MessageId: {sns_response['MessageId']}")
     return
 
 # Output generation function to scan the DynamoDB table and print device event counts
